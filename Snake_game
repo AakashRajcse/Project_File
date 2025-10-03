@@ -1,0 +1,153 @@
+import turtle
+import random
+import time
+
+# ---- game variables ----
+delay = 0.1
+score_card = 0
+high_score = 0
+bodies = []
+
+# ---- setup screen ----
+s1 = turtle.Screen()
+s1.title("Snake Game")
+s1.bgcolor("light blue")
+s1.setup(width=600, height=600)
+s1.tracer(0)  # turn off automatic updates, we'll call s1.update()
+
+# ---- head ----
+head = turtle.Turtle()
+head.shape("circle")
+head.color("red")
+head.fillcolor("yellow")
+head.penup()
+head.goto(0, 0)
+head.speed(0)
+head.direction = "stop"
+
+# ---- food ----
+food = turtle.Turtle()
+food.shape("square")       # use lowercase shape names
+food.color("blue")
+food.penup()
+# place food on the 20px grid so it lines up with the snake movement
+food.goto(random.randint(-14, 14) * 20, random.randint(-14, 14) * 20)
+food.speed(0)
+
+# ---- scoreboard ----
+sb = turtle.Turtle()
+sb.hideturtle()
+sb.penup()
+sb.goto(-280, 280)
+sb.write("Score: 0 | Highest Score: 0", align="left", font=("Courier", 14, "normal"))
+
+# ---- movement functions ----
+def moveUp():
+    if head.direction != "down":
+        head.direction = "up"
+
+def moveDown():
+    if head.direction != "up":
+        head.direction = "down"
+
+def moveRight():
+    if head.direction != "left":
+        head.direction = "right"
+
+def moveLeft():
+    if head.direction != "right":
+        head.direction = "left"
+
+def moveStop():
+    head.direction = "stop"
+
+def move():
+    # note: use elif so only one direction executes per call
+    if head.direction == "up":
+        head.sety(head.ycor() + 20)
+    elif head.direction == "down":
+        head.sety(head.ycor() - 20)
+    elif head.direction == "left":
+        head.setx(head.xcor() - 20)
+    elif head.direction == "right":
+        head.setx(head.xcor() + 20)
+    # if "stop", do nothing
+
+# ---- keyboard bindings ----
+s1.listen()
+s1.onkey(moveUp, "Up")
+s1.onkey(moveDown, "Down")
+s1.onkey(moveLeft, "Left")
+s1.onkey(moveRight, "Right")
+s1.onkey(moveStop, "space")
+
+# ---- main loop ----
+while True:
+    s1.update()
+
+    # border wrapping (keeps snake on a 20px grid)
+    if head.xcor() > 280:
+        head.setx(-280)
+    if head.xcor() < -280:
+        head.setx(280)
+    if head.ycor() > 280:
+        head.sety(-280)
+    if head.ycor() < -280:
+        head.sety(280)
+
+    # check collision with food
+    if head.distance(food) < 20:
+        # place food on the same 20px-grid as the snake
+        fx = random.randint(-14, 14) * 20
+        fy = random.randint(-14, 14) * 20
+        food.goto(fx, fy)
+
+        # add a body segment
+        body = turtle.Turtle()
+        body.speed(0)
+        body.penup()
+        body.shape("square")   # lowercase
+        body.color("black")
+        bodies.append(body)
+
+        # scoring and speed
+        score_card += 100
+        delay = max(0.01, delay - 0.001)  # avoid negative delay
+        if score_card > high_score:
+            high_score = score_card
+        sb.clear()
+        sb.write(f"Score: {score_card} | Highest Score: {high_score}", align="left", font=("Courier", 14, "normal"))
+
+    # move snake bodies (from tail to head)
+    for i in range(len(bodies) - 1, 0, -1):
+        x = bodies[i - 1].xcor()
+        y = bodies[i - 1].ycor()
+        bodies[i].goto(x, y)
+
+    # move first body to head position before moving head
+    if len(bodies) > 0:
+        bodies[0].goto(head.xcor(), head.ycor())
+
+    # always move head (this was the main logic bug)
+    move()
+
+    # check collision with body segments
+    for segment in bodies:
+        if segment.distance(head) < 20:
+            time.sleep(1)
+            head.goto(0, 0)
+            head.direction = "stop"
+
+            # hide and remove all segments
+            for seg in bodies:
+                seg.hideturtle()
+            bodies.clear()
+
+            # reset score and delay
+            score_card = 0
+            delay = 0.1
+            sb.clear()
+            sb.write(f"Score: {score_card} | Highest Score: {high_score}", align="left", font=("Courier", 14, "normal"))
+            break
+
+    time.sleep(delay)
